@@ -29,3 +29,4 @@ grep("TOX|SEV", names(pharmaverseadam::adae), value = TRUE)
 library(random.cdisc.data)
 count(cadsl, ARM)
 grep("TOX", names(cadae), value = TRUE)
+
