@@ -124,6 +124,10 @@ teae %>%
   filter(n > 1) %>%
   nrow()
 
+# HALLAZGO: 101 pacientes con más de un AE fatal (fechas de fin distintas).
+# Un paciente solo puede morir una vez -> query: confirmar qué AE causó
+# la muerte y la fecha, y corregir el desenlace del resto. Cruzar con DTHDT.
+
 # ---------------------------------------------------------
 # PENDIENTE: 96 eventos con AEACN = "DRUG WITHDRAWN" en 83 pacientes.
 # Revisar fechas de inicio: ¿simultáneos (válido) o discontinuación repetida (query)?
