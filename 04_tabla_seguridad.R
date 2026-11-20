@@ -131,3 +131,30 @@ teae %>%
 # ---------------------------------------------------------
 # PENDIENTE: 96 eventos con AEACN = "DRUG WITHDRAWN" en 83 pacientes.
 # Revisar fechas de inicio: ¿simultáneos (válido) o discontinuación repetida (query)?
+
+# ---------------------------------------------------------
+# PARTE 6. Pacientes con más de un AE que llevó a retirar el fármaco
+# PREDICCIÓN: ¿cuántos pacientes? ¿empezarán sus AEs el mismo día?
+# ---------------------------------------------------------
+retiros <- teae %>%
+  filter(AEACN == "DRUG WITHDRAWN") %>%
+  select(USUBJID, ACTARM, AEDECOD, AETOXGR, ASTDY, AENDY)
+
+# Solo los pacientes que aparecen más de una vez
+multiples <- retiros %>%
+  group_by(USUBJID) %>%
+  filter(n() > 1) %>%
+  arrange(USUBJID, ASTDY)
+
+n_distinct(multiples$USUBJID)
+print(multiples, n = Inf)
+
+# Por paciente: cuántos AEs con retirada y en cuántos días distintos empezaron
+multiples %>%
+  summarise(n_aes = n(), dias_distintos = n_distinct(ASTDY))
+
+# HALLAZGO: 12 pacientes con >1 AE con AEACN = "DRUG WITHDRAWN", todos en
+# fechas distintas (11 con 2, 1 con 3). Discontinuación permanente repetida:
+# query. Además, retiradas por AEs de grado 1 y episodios solapados del
+# mismo término (posibles duplicados).
+# Siguiente comprobación: cruzar con TRTEDTM de ADSL.
