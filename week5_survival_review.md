@@ -16,4 +16,4 @@
 - Data are synthetic and randomly generated, so the survival results do not reflect a true treatment effect.
 - Because of the inconsistencies in death status and timing between ADSL and ADTTE, the OS and PFS results are not reliable.
 - All deaths occur within the first 10 months and follow-up is limited to about 16 months, so we cannot analyse the long-term survival.
-- The proportional hazards assumption of the Cox model ______.
+- The proportional hazards assumption of the Cox model (a constant HR over time) was not formally tested.
