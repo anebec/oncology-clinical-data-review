@@ -1,0 +1,264 @@
+---
+title: "Patient profiles"
+subtitle: "Oncology clinical data review – synthetic data (random.cdisc.data)"
+author: "Ane"
+date: today
+format:
+  html:
+    toc: true
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(knitr)
+library(random.cdisc.data)
+
+adsl  <- cadsl
+adae  <- cadae
+adlb  <- cadlb
+adrs  <- cadrs
+adtr  <- cadtr
+adtte <- cadtte
+
+# ---------------------------------------------------------
+# Funciones: cada una hace una pieza del perfil para el paciente "p"
+# (es el código de 12_perfil_paciente.R, convertido en funciones)
+# ---------------------------------------------------------
+
+tabla_ficha <- function(p) {
+  adsl %>%
+    filter(USUBJID == p) %>%
+    select(ARM, ACTARM, AGE, SEX, RACE, COUNTRY, RANDDT, TRTSDTM, TRTEDTM,
+           EOSSTT, DCSREAS, DTHFL, DTHDT, DTHCAUS, DTHADY) %>%
+    mutate(across(everything(), as.character)) %>%
+    pivot_longer(everything(), names_to = "Variable", values_to = "Value") %>%
+    kable()
+}
+
+tabla_aes <- function(p) {
+  aes_p <- adae %>%
+    filter(USUBJID == p) %>%
+    arrange(ASTDY) %>%
+    select(AEDECOD, AETOXGR, AESER, AEREL, AEACN, AEOUT, ASTDY, AENDY)
+  if (nrow(aes_p) == 0) return(cat("No adverse events recorded."))
+  kable(aes_p)
+}
+
+grafico_aes <- function(p) {
+  aes_p <- adae %>%
+    filter(USUBJID == p) %>%
+    arrange(ASTDY) %>%
+    mutate(etiqueta = paste0(AEDECOD, " (", row_number(), ")"),
+           fin      = coalesce(AENDY, ASTDY))
+  if (nrow(aes_p) == 0) return(invisible(NULL))
+  ggplot(aes_p, aes(y = reorder(etiqueta, -ASTDY))) +
+    geom_segment(aes(x = ASTDY, xend = fin,
+                     yend = reorder(etiqueta, -ASTDY), colour = AETOXGR),
+                 linewidth = 4) +
+    labs(x = "Study day", y = NULL, colour = "CTCAE grade") +
+    theme_minimal()
+}
+
+grafico_lab <- function(p) {
+  adlb %>%
+    filter(USUBJID == p) %>%
+    ggplot(aes(x = ADY, y = AVAL)) +
+    geom_line() +
+    geom_point(aes(colour = ANRIND), size = 2) +
+    geom_hline(aes(yintercept = ANRHI), linetype = "dashed") +
+    geom_hline(aes(yintercept = ANRLO), linetype = "dashed") +
+    facet_wrap(~ PARAMCD, scales = "free_y") +
+    labs(x = "Study day", y = "Value", colour = "Range") +
+    theme_minimal()
+}
+
+datos_tumor <- function(p) {
+  tumor_p <- adtr %>%
+    filter(USUBJID == p, PARAMCD == "SLDINV", !(DTYPE %in% "MINIMUM")) %>%
+    select(AVISIT, ADY, AVAL, PCHG)
+  resp_p <- adrs %>%
+    filter(USUBJID == p, PARAMCD == "OVRINV") %>%
+    select(AVISIT, Response = AVALC)
+  tumor_p %>%
+    left_join(resp_p, by = "AVISIT") %>%
+    arrange(ADY)
+}
+
+tabla_tumor <- function(p) {
+  datos_tumor(p) %>%
+    mutate(AVAL = round(AVAL, 1), PCHG = round(PCHG, 1)) %>%
+    kable(col.names = c("Visit", "Study day", "Sum of diameters (mm)",
+                        "% change", "Response"))
+}
+
+grafico_tumor <- function(p) {
+  datos_tumor(p) %>%
+    ggplot(aes(x = ADY, y = AVAL)) +
+    geom_line() +
+    geom_point(size = 2) +
+    geom_text(aes(label = Response), vjust = -1) +
+    labs(x = "Study day", y = "Sum of diameters (mm)") +
+    theme_minimal()
+}
+
+tabla_tte <- function(p) {
+  adtte %>%
+    filter(USUBJID == p, PARAMCD %in% c("OS", "PFS")) %>%
+    select(PARAMCD, AVAL, AVALU, CNSR, EVNTDESC) %>%
+    mutate(AVAL = round(AVAL, 1)) %>%
+    kable(col.names = c("Endpoint", "Time", "Unit", "Censored (1 = yes)", "Event / censoring"))
+}
+```
+
+## Purpose
+
+Patient profiles bring together all data for one patient (demographics, adverse events, laboratory, tumour response and survival) to support medical review. Three patients are shown: one reference patient selected with no major safety events, and two patients selected because of data issues identified in the study-level review.
+
+<!-- ======================================================= -->
+
+## Patient 1: AB12345-USA-17-id-142 (reference patient)
+
+**Clinical summary.** a 31-year-old White American woman randomised to Drug X on 13 May 2019 and treated from 14 May 2019 To 14 May 2022. She completed the study and was alive at the end of follow-up. She had two serious, non-treatment-related AEs (grade 2 and grade 1), with no change to study drug. Laboratory values showed two transient, mild CRP elevations (around days 500 and 650), with ALT and IgA within normal range. Tumor response cannot be assessed, as the recorded responses are inconsistent with the tumour measurements. 
+
+**Data review findings.** 
+- **Inconsistency between AEOUT and AE end date**: Both AE 1 and 2 are marked as "RECOVERING/RESOLVING", but have AE end date. Action: open query to reconcile. 
+- **Pending to confirm AE seriousness**: Both AE 1 and 2 are grade 2 and 1 respectively but are marked as serious. Action: open query to check if that is correct. 
+- **Chronology inconsistency**: week 1-5 labs are showing study days between 260 and 1020. Study-wide pattern: escalate to Data Management
+- **Inconsistencies in Tumor Assessment**: response shown in screening and baseline visits; baseline visit sum of diameters and change reference are NA; base data not traceable; follow-up (day 421) is before End of Induction (day 627) and cycle 2; CR is marked with 162mm; PD is marked when the sum of diameters is the lowest value. Study-wide pattern: escalate to Data Management.
+- **Inconsistencies in the Survival data**: PFS is censored on day 210 but evaluations are shown until day 718. OS is censored on day 452 when AEs are shown until day 1081. Study-wide pattern: escalate to Data Management.
+
+### Demographics and disposition
+
+```{r}
+tabla_ficha("AB12345-USA-17-id-142")
+```
+
+### Adverse events
+
+```{r}
+tabla_aes("AB12345-USA-17-id-142")
+grafico_aes("AB12345-USA-17-id-142")
+```
+
+### Laboratory
+
+```{r}
+#| fig-height: 3
+grafico_lab("AB12345-USA-17-id-142")
+```
+
+### Tumour assessments
+
+```{r}
+tabla_tumor("AB12345-USA-17-id-142")
+grafico_tumor("AB12345-USA-17-id-142")
+```
+
+### Survival
+
+```{r}
+tabla_tte("AB12345-USA-17-id-142")
+```
+
+<!-- ======================================================= -->
+
+## Patient 2: AB12345-CHN-3-id-128
+
+**Clinical summary,** A 32-year-old Asian man from China randomised to Drug X on 22 Feb 2019 and treated from 24 Feb 2019 to 12 Feb 2022. He died on 06 Mar 2022, three weeks after the end of treatment; the cause of death was recorded as an adverse event. He had two non-serious AEs (grade 3, not related; grade 4, related), with no change to study drug. Laboratory values showed no clinically relevant abnormalities (isolated low values and transient mild CRP and IgA elevations). Tumor response cannot be assessed, as the recorded responses are inconsistent with the tumor measurements. 
+
+**Data review findings.**
+- **Death due to an AE not reflected in the AE data**: the cause of death is an AE, but no AE is grade 5, has a fatal ooutcome or is serious, and no AE end date matches the date of death. Query to the site: record the fatal AE or correct the grade, outcome, seriousness and end date of the AE that caused death. 
+- **Grade 4 AE not serious and without dose modification:** AE 2 is grade 4 and related to treatment, but is not serious and the study drug was not changed. Query to confirm the seriousness criteria and whether the protocol-required dose modification was applied (possible protocol deviation).
+- **Inconsistency between AE outcome and end date in AE1**: AE1 is "RECOVERING/RESOLVING" but has an end date. Query to confirm the outcome.
+- **Laboratory chronology**: visits labelled weeks 1-5 fall between study days 100 and 500. Study-wide pattern: escalate to Data Management
+- **Tumor Assessment**: responses recorded at screening and baseline; baseline sum of diameters missing and baseline not traceable; visit chronology inconsistent (follow-up on day 330, End of Induction on day 634, cycle 2 on day 944); CR with a sum of 231.4mm; PD at the lowest sum. Study-wide pattern: escalate to Data Management.
+- **Survival**: OS and PFS events at 78.3 days; whereas ADSL records death on study day 1105. Study-wide pattern: escalate to DM. 
+
+### Demographics and disposition
+
+```{r}
+tabla_ficha("AB12345-CHN-3-id-128")
+```
+
+### Adverse events
+
+```{r}
+tabla_aes("AB12345-CHN-3-id-128")
+grafico_aes("AB12345-CHN-3-id-128")
+```
+
+### Laboratory
+
+```{r}
+#| fig-height: 3
+grafico_lab("AB12345-CHN-3-id-128")
+```
+
+### Tumour assessments
+
+```{r}
+tabla_tumor("AB12345-CHN-3-id-128")
+grafico_tumor("AB12345-CHN-3-id-128")
+```
+
+### Survival
+
+```{r}
+tabla_tte("AB12345-CHN-3-id-128")
+```
+
+<!-- ======================================================= -->
+
+## Patient 3: AB12345-BRA-1-id-105
+
+**Clinical summary,** A 38-year-old Black or African American man from Brazil randomised to Drug X on 08 Mar 2020 and treated from 08 Mar 2020 to 14 Feb 2022. He discontinued the study due to a protocol violation. No AEs recorded. Laboratory values showed no clinically relevant abnormalities (isolated low values and transient mild CRP elevations). Tumor response cannot be assessed, as the recorded responses are inconsistent with the tumor measurements. At the end of study patient was alive. 
+
+**Data review findings.**
+- **No AEs recorded**: no AEs recorded in almost 2 years of oncology treatment, which is unusual. Query to site to confirm, against source documents, that no AEs occurred.
+- **Laboratory chronology**: visits labelled weeks 1-5 fall between study days 100 and 500. Study-wide pattern: escalate to Data Management
+- **Tumor Assessment**: responses recorded at screening and baseline; baseline sum of diameters missing and baseline not traceable; visit chronology inconsistent (end of induction on day 468 and cycle 4 on day 506); CR with a sum of 141.6mm; PR at the highest sum. Study-wide pattern: escalate to Data Management.
+- **Visits after study discontinuation (to be confirmed)**: end-of-induction and follow-up tumour assessments are recorded after the patient discontinued the study. Compare visit dates with the end-of-study date (EOSDT); if later, query to the site.
+- **Survival**: OS at 402.6; whereas treatment lasted almost two years. Study-wide pattern: escalate to DM. 
+
+
+### Demographics and disposition
+
+```{r}
+tabla_ficha("AB12345-BRA-1-id-105")
+```
+
+### Adverse events
+
+```{r}
+tabla_aes("AB12345-BRA-1-id-105")
+grafico_aes("AB12345-BRA-1-id-105")
+```
+
+### Laboratory
+
+```{r}
+#| fig-height: 3
+grafico_lab("AB12345-BRA-1-id-105")
+```
+
+### Tumour assessments
+
+```{r}
+tabla_tumor("AB12345-BRA-1-id-105")
+grafico_tumor("AB12345-BRA-1-id-105")
+```
+
+### Survival
+
+```{r}
+tabla_tte("AB12345-BRA-1-id-105")
+```
