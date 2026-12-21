@@ -1,0 +1,151 @@
+---
+title: "Medical data review of a simulated oncology study"
+subtitle: "Independent learning project in R - synthetic CDISC ADaM data (random.cdisc.data)"
+author: "Ane"
+date: today
+format:
+  html:
+    toc: true
+    number-sections: true
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+
+library(dplyr)
+library(tidyr)
+library(gtsummary)
+library(knitr)
+library(random.cdisc.data)
+
+adsl_itt <- cadsl %>% filter(ITTFL == "Y")
+adsl_saf <- cadsl %>% filter(SAFFL == "Y")
+teae     <- cadae %>% filter(TRTEMFL == "Y")
+n_brazo  <- adsl_saf %>% count(ACTARM, name = "N")
+
+# Misma función que en 04_tabla_seguridad.R
+fila_tabla <- function(datos, etiqueta) {
+  datos %>%
+    distinct(USUBJID, ACTARM) %>%
+    count(ACTARM, name = "n") %>%
+    right_join(n_brazo, by = "ACTARM") %>%
+    mutate(n = coalesce(n, 0L),
+           valor = paste0(n, " (", sprintf("%.1f", 100 * n / N), "%)"),
+           brazo = paste0(ACTARM, " (N = ", N, ")"),
+           categoria = etiqueta) %>%
+    select(categoria, brazo, valor)
+}
+```
+
+```{=html}
+<!-- =========================================================
+     INSTRUCCIONES (bórralas al terminar)
+     - Los textos en MAYÚSCULAS son huecos para que escribas tú, en inglés.
+     - Casi todo el contenido ya lo tienes en tus week1 a week5 .md y en
+       perfiles_pacientes.qmd: aquí se trata de RESUMIR y PRIORIZAR, no de copiar.
+     - Objetivo: 4-6 páginas que alguien entienda SIN abrir el código.
+     ========================================================= -->
+```
+
+# Executive summary
+
+ESCRIBE AQUÍ 5-6 FRASES (LO ÚLTIMO QUE ESCRIBIRÁS): QUÉ SE HA REVISADO, LOS 2-3 RESULTADOS PRINCIPALES DE SEGURIDAD Y EFICACIA, LOS 3 HALLAZGOS MÁS GRAVES DE CALIDAD DE DATOS Y LA CONCLUSIÓN GENERAL.
+
+# Objective and data
+
+Independent learning project: a medical data review of a simulated oncology study, performed in R as a Clinical Scientist would, to summarise safety and efficacy and to identify data issues requiring queries or escalation. Data are synthetic CDISC ADaM datasets from the R package random.cdisc.data; no real patient data were used. The following datasets were reviewed: ADSL (study design, populations and demographics), ADAE (adverse events), ADLB (laboratory), ADRS and ADTR (tumour response by RECIST 1.1) and ADTTE (overall and progression-free survival).
+
+# Study design and population
+
+This is a randomised, three-arm study comparing Drug X, placebo and the combination. A total of 400 patients were randomised (134, 134 and 132 per arm) at 95 sites in 9 countries, with China contributing 55% of patients, between February 2019 and February 2021. Randomisation was stratified by two factors (STRATA1: A, B, C; STRATA2: S1, S2). All randomised patients received at least one dose, so the ITT and safety populations are identical (N=400). At the data cut-off, 207 patients had completed the study, 120 had discontinued and 73 were ongoing; death was the most frequent reason for discontinuation (70/120, 58%), followed by adverse events (14/120, 12%). Indication, blinding and primary endpoint are not available in the dataset.
+
+```{r}
+#| label: tbl-demog
+#| tbl-cap: "Demographics (ITT population)"
+adsl_itt %>%
+  select(ARM, AGE, SEX, RACE) %>%
+  tbl_summary(by = ARM,
+              type = all_continuous() ~ "continuous2",
+              statistic = all_continuous() ~ c("{mean} ({sd})", "{median} ({min}, {max})"),
+              label = list(AGE ~ "Age (years)", SEX ~ "Sex", RACE ~ "Race"),
+              digits = all_continuous() ~ 1) %>%
+  add_overall() %>%
+  bold_labels()
+```
+
+# Safety
+
+## Adverse events
+
+Of the 400 patients in the safety population, 365 (91.3%) had at least one TEAE, with similar incidence across arms. Grade ≥3 TEAE occurred in 322 patients (80.5%) and serious TEAEs in 304 (76.0%), with no relevant differences between arms. TEAEs led to treatment discontinuation in 83 patients (20.8%). D.1.1.1.1 is the event of most concern: grade ≥3 events were 4-7 percentage points more frequent in both active arms than with placebo, highest with the combination, and a second term from the same SOC (D.1.1.4.2) followed the same pattern; with about 130 patients per arm this may be due to chance, but it should be monitored. Interpretation is limited by major data inconsistencies, so fatal and serious event rates are not interpretable.
+
+```{r}
+#| label: tbl-ae
+#| tbl-cap: "Overview of treatment-emergent adverse events (safety population, by treatment received)"
+bind_rows(
+  fila_tabla(teae, "Any TEAE"),
+  fila_tabla(teae %>% filter(AEREL == "Y"), "Treatment-related TEAE"),
+  fila_tabla(teae %>% filter(AETOXGR %in% c("3", "4", "5")), "Grade ≥3 TEAE"),
+  fila_tabla(teae %>% filter(AESER == "Y"), "Serious TEAE"),
+  fila_tabla(teae %>% filter(AEACN == "DRUG WITHDRAWN"), "TEAE leading to discontinuation"),
+  fila_tabla(teae %>% filter(AETOXGR == "5"), "Grade 5 (fatal) TEAE")
+) %>%
+  pivot_wider(names_from = brazo, values_from = valor) %>%
+  kable(col.names = c("Patients with at least one:", names(.)[-1]))
+```
+
+## Laboratory
+
+No hepatic signal was identified: mean change from baseline in ALT ranged from -2.9 to +1.5 U/L across arms and visits, with no relevant trend and value above the ULN. At least one post-baseline high CRP value was observed in 51-59% of patients per arm; the rate was highest with Drug X but lowest with the combination, so no consistent treatment-related pattern was seen. Shifts from normal at baseline to high post-baseline occurred in 35-44% of patients for CRP and 46-48% for IgA, without consistent differences between arms. Overall, no laboratory safety signal was identified; and interpretation is limited by the parameters available and by the synthetic nature of the data.
+
+![Mean change from baseline in ALT by arm and visit](output/alt_change_from_baseline.png)
+
+# Efficacy
+
+## Tumour response (RECIST 1.1)
+
+ESCRIBE AQUÍ: LA INTERPRETACIÓN DE TU week4_recist_review.md, EN 3-4 FRASES.
+
+```{r}
+#| label: tbl-bor
+#| tbl-cap: "Best overall response (ITT population, by randomised arm)"
+cadrs %>%
+  filter(PARAMCD == "BESRSPI", ITTFL == "Y") %>%
+  count(ARM, AVALC, .drop = FALSE) %>%
+  left_join(adsl_itt %>% count(ARM, name = "N"), by = "ARM") %>%
+  mutate(valor = paste0(n, " (", sprintf("%.1f", 100 * n / N), "%)")) %>%
+  select(AVALC, ARM, valor) %>%
+  pivot_wider(names_from = ARM, values_from = valor) %>%
+  kable(col.names = c("Best overall response", names(.)[-1]))
+```
+
+![Waterfall plot: best percentage change in the sum of target lesion diameters](output/waterfall.png)
+
+## Survival
+
+ESCRIBE AQUÍ: LA INTERPRETACIÓN DE TU week5_survival_review.md, EN 4 FRASES (OS, PFS, HR Y CONCLUSIÓN).
+
+![Kaplan-Meier curve: overall survival](output/km_os.png)
+
+![Kaplan-Meier curve: progression-free survival](output/km_pfs.png)
+
+# Patient profiles
+
+ESCRIBE AQUÍ 2-3 FRASES: PARA QUÉ SE HICIERON LOS PERFILES, QUÉ 3 PACIENTES Y QUÉ MOSTRARON (QUE INCLUSO EL PACIENTE DE REFERENCIA TENÍA PROBLEMAS DE CRONOLOGÍA). REMITE AL INFORME perfiles_pacientes.html.
+
+# Key data review findings
+
+ESCRIBE AQUÍ: LOS 5-7 HALLAZGOS MÁS IMPORTANTES DE TODO EL PROYECTO, ORDENADOS DE MÁS A MENOS GRAVE, CADA UNO CON SU NÚMERO Y SU ACCIÓN. NO TODOS: SOLO LOS QUE MÁS IMPORTAN.
+
+# Questions for the study team
+
+ESCRIBE AQUÍ 4-5 PREGUNTAS QUE HARÍAS AL EQUIPO DEL ESTUDIO (DATA MANAGEMENT, BIOESTADÍSTICA, EL CENTRO...) PARA RESOLVER LOS HALLAZGOS. FORMULADAS COMO PREGUNTAS.
+
+# Limitations
+
+ESCRIBE AQUÍ 4-5 VIÑETAS: LAS LIMITACIONES GENERALES DEL PROYECTO (NO REPITAS LAS DE CADA SEMANA, AGRÚPALAS).
