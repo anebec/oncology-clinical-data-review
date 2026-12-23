@@ -109,7 +109,7 @@ No hepatic signal was identified: mean change from baseline in ALT ranged from -
 
 ## Tumour response (RECIST 1.1)
 
-ESCRIBE AQUÍ: LA INTERPRETACIÓN DE TU week4_recist_review.md, EN 3-4 FRASES.
+The objective response rate (ORR; best overall response of CR or PR, ITT population) was 99.3% with Drug X (133/134; 95% CI 95.9-100.0), 94.8% with placebo (127/134; 95% CI 89.5-97.9) and 99.2% with the combination (131/132; 95% CI 95.9-100.0); no patient had a best overall response of PD. In patients with measurable disease at baseline (n=203), the waterfall plot showed a best percentage change in the sum of target lesion diameters between 0% and -30% in most patients, with no relevant differences between arms. Efficacy cannot be assessed: the reported responses are inconsistent with the tumour measurements (70% of responders never reached a 30% of reduction and no complete response reached -100%), and an ORR of 95% with placebo is not plausible.
 
 ```{r}
 #| label: tbl-bor
@@ -128,7 +128,7 @@ cadrs %>%
 
 ## Survival
 
-ESCRIBE AQUÍ: LA INTERPRETACIÓN DE TU week5_survival_review.md, EN 4 FRASES (OS, PFS, HR Y CONCLUSIÓN).
+Median overall survival (OS) was not reached with Drug X or placebo and was 9.4 months with combination; 12-months OS was 56.7%, 56.7% and 47.7% respectively. In the stratified Cox analysis, OS with Drug X did not differ from placebo (HR 0.99, 95% CI 0.69-1.43) and the combination was associated with a 30% higher risk of death, which was not statistically significant (HR 1.30, 95% CI 0.92-1.85, p=0.14). Median progression-free survival (PFS) was 8.6 months with Drug X, 8.4 months with placebo and 7.6 months with the combination (stratified HRs versus placebo: 0.89, 95% CI 0.65-1.22, p=0.48; and 1.26, 95% CI 0.93-1.70, p=0.14). The combination showed a consistent but non-significant trend towards worse outcomes in both OS and PFS, alongside a higher rate of grade ≥3 TEAEs; in a real study this pattern would warrant review by the study team and the DSMB. In this dataset, however, survival results are not interpretable: death status is contradictory between ADSL and ADTTE in 43% of patients, and time-to-event data cover about 16 months, whereas ADSL records deaths up to about 36 months.
 
 ![Kaplan-Meier curve: overall survival](output/km_os.png)
 
@@ -136,11 +136,23 @@ ESCRIBE AQUÍ: LA INTERPRETACIÓN DE TU week5_survival_review.md, EN 4 FRASES (O
 
 # Patient profiles
 
-ESCRIBE AQUÍ 2-3 FRASES: PARA QUÉ SE HICIERON LOS PERFILES, QUÉ 3 PACIENTES Y QUÉ MOSTRARON (QUE INCLUSO EL PACIENTE DE REFERENCIA TENÍA PROBLEMAS DE CRONOLOGÍA). REMITE AL INFORME perfiles_pacientes.html.
+Patient profiles bring together all data for one patient (demographics, adverse events, laboratory, tumour response and survival) to support medical review. Three patients were reviewed: one reference patient selected for having no major safety events (AB12345-USA-id-142), and two patients selected because of issues identified in the study-level review: AB12345-CHN-3-id-128 (death attributed to an AE with no fatal AE recorded) and AB12345-BRA-1-id-105 (tumour responses inconsistent with measurements and no AEs recorded in almost two years of treatment). In all three patients, tumour responses could not be assessed. Even the reference patient showed inconsistencies in AE outcomes, visit chronology and survival censoring dates, which were not visible in the summary tables. Full profiles are provided in a separate report (perfiles_pacientes.html).
 
 # Key data review findings
 
-ESCRIBE AQUÍ: LOS 5-7 HALLAZGOS MÁS IMPORTANTES DE TODO EL PROYECTO, ORDENADOS DE MÁS A MENOS GRAVE, CADA UNO CON SU NÚMERO Y SU ACCIÓN. NO TODOS: SOLO LOS QUE MÁS IMPORTAN.
+- **Death status inconsistent between ADSL and ADTTE** : 173 of 400 patients (43%) have contradictory death information: 144 are alive at ADSL but have a death event for OS, and 29 died in ADSL but are censored for OS. In addition, OS follow-up covers about 16 months, whereas ADSL records deaths up to 36 months. This affects OS, the most important endpoint in oncology. Escalate to DM and Biostatistics.
+
+- **Fatal TEAEs in patients alive:** 221 patients have at least one grade 5 TEAE, of whom 183 are recorded as alive. This affects safety reporting and pharmacovigilance. Given the scale, a systematic error is suspected: escalate to Data Management and Pharmacovigilance.
+
+- **Deaths due to an TEAE withouta fatal AE**: 15 of the 26 deaths attributed to an AE have no grade 5 TEAE recorded, including 2 patients with no AE recorded at all. Query to the sites to record the fatal AE or correct the grade and outcome of the AE that cause death.
+
+- **Tumour response inconsistent with measurement**: 275 of 391 patients (70%) with a best overall response of CR or PR never reached a 30% reduction in the sum of diameters, and no patient reached -100%, although 336 have a CR. Responses are also recorded at all screening and baseline visits. This invalidates the efficacy assessment. Escalate to Data Management and the study team to review the RECIST assessments and the response derivation.
+
+- **Tumour baseline not traceable**: in the two patients reviewed in detail (id-105 and id-142), the baseline value used to calculate the change (e.g. 167.4mm) matches no recorded measurement. This affects every change from baseline. Query to programming and check all patients.
+
+- **Seriousness inconsistent with grade:** none of the 560 grade 3-4 TEAEs is recorded as serious, while 425 of 1013 grade 1-2 TEAEs are. Grade and seriousness are distinct criteria, but this inverted pattern is not clinically plausible. Systematic issue in the collection or derivation of AESER: review with Data Management.
+
+- **Implausible baseline laboratory values**: 29 patients have baseline ALT below 5U/L and less than half the screening value. As baseline drives every change from baseline, query to confirm these values.
 
 # Questions for the study team
 
