@@ -20,8 +20,8 @@
 - **Different TEAEs leading to treatment discontinuation in the same patient**: 96 TEAEs are marked as led to treatment discontinuation; and 83 patients marked as had treatment discontinuation due to TEAE. The dates of the TEATs that led to treatment discontinuation are different between the same patients. This is not possible, so queries should be raised to ask which is the TEAE that let to discontinuation.
 
 ## Limitations
-* Data are synthetic and randomly generated: between-arm comparisons do not reglect a true treatment effect.
-* AE terms and SOCs are cooded (e.g. "dcd D.1.1.1.1"), so the clinical nature of the events cannot be assessed. 
+* Data are synthetic and randomly generated: between-arm comparisons do not reflect a true treatment effect.
+* AE terms and SOCs are coded (e.g. "dcd D.1.1.1.1"), so the clinical nature of the events cannot be assessed. 
 * The composition of the placebo arm (e.g. background therapy) is unknown, which limits the interpretation of AE rates in the control arm.
 * All AEs are flagged as treatment-emergent; no pre-treatment AEs are recorded, which is unusual in a clinical trial.
 * Because of the inconsistencies described above, rates of fatal and serious TEAEs are not interpretable.
