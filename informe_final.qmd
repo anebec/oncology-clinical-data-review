@@ -164,7 +164,7 @@ Patient profiles bring together all data for one patient (demographics, adverse 
 
 # Limitations
 
-- Data are synthetic and randomly generated: laboratory values fluctuate between visits without clinical logic, and between-arm comparisons, tumour measurements and survival results do not reflect a real treatment effect. 	
+- Data are synthetic and randomly generated: laboratory values fluctuate between visits without clinical logic, and between-arm comparisons, tumour measurements and survival results do not reflect a real treatment effect.
 
 - Key study information is missing or coded: indication, blinding and primary endpoint are not available, and stratification factors, AE terms and SOCs are coded, so they cannot be interpreted clinically. Only three laboratory analytes were available (ALT, CRP and IgA): without AST and bilirubin, hepatotoxicity could not be fully assessed, and CTCAE has no grading scale for CRP or IgA.
 
@@ -172,4 +172,4 @@ Patient profiles bring together all data for one patient (demographics, adverse 
 
 - Major data inconsistencies (death status and timing, fatal and serious AEs, and tumour responses versus measurements) make the fatal and serious AE rates, the tumour response and the survival results not interpretable.
 
-- Analyses were descriptive and exploratory: the proportional hazards assumption of the Cox model was not formally tested, and patient profiles were limited to three patients. 	
+- Analyses were descriptive and exploratory: the proportional hazards assumption of the Cox model was not formally tested, and patient profiles were limited to three patients.
