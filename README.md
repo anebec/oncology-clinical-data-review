@@ -4,6 +4,11 @@
 
 Independent learning project in R reviewing the medical data of a simulated oncology study. Data was taken from synthetic CDISC AdaM datasets from the package random.cdisc.data, with no real patient data.
 
+## Reports
+
+- [Final medical data review report](https://anebec.github.io/oncology-clinical-data-review/informe_final.html)
+- [Patient profiles (3 patients)](https://anebec.github.io/oncology-clinical-data-review/perfiles_pacientes.html)
+
 ## What I did
 
 - **Data structure and study design:** explored CDISC ADaM datasets (ADSL, ADAE, ADLB, ADRS, ADTR, ADTTE), defined analysis populations (ITT and safety) and checked randomisation balance and stratification.
