@@ -21,7 +21,7 @@ The review identified data issues that would require queries or escalation in a 
 ## Repository structure
 
 | File | Content |
-|----|----|
+|------------------------------------|------------------------------------|
 | `00_setup.R` | Setup and check of available datasets |
 | `01_estructura_datos.R`, `02_demografia.R` | Data structure, study design and demographics |
 | `03_seguridad_AEs.R`, `04_tabla_seguridad.R` | Safety review: TEAE tables and grade ≥3 listing |
@@ -45,4 +45,4 @@ Data are synthetic and randomly generated, so results do not reflect a real trea
 
 ## Author
 
-Ane Becerril - [LinkedIn](https://www.linkedin.com/in/ane-becerril-iraola/)
+Ane - [LinkedIn](https://www.linkedin.com/in/ane-becerril-iraola/)
